@@ -1,3 +1,5 @@
+<a href="https://novatecht.com"><img src="https://github.com/novatecht.png" alt="Nova Techt" width="64" align="right"></a>
+
 # mailproof
 
 Move e-mail between mail stores **and prove nothing was lost**.
