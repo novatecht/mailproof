@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mailproof"
+version = "0.1.0"
+description = "Move e-mail between stores and prove nothing was lost."
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "Apache-2.0"}
+authors = [{name = "NOVA TECHT MUHENDISLIK VE TICARET LIMITED SIRKETI", email = "info@novatecht.com"}]
+classifiers = ["License :: OSI Approved :: Apache Software License", "Topic :: Communications :: Email"]
+
+[project.scripts]
+mailproof = "mailproof.cli:main"
