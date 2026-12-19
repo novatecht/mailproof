@@ -81,8 +81,16 @@ class Writer:
         else:
             d = self.root / folder
             d.mkdir(parents=True, exist_ok=True)
-            self.n += 1
-            (d / f"{self.n:06d}.eml").write_bytes(raw)  # raw bytes: nothing re-serialised
+            # A resumed directory may have gaps in its numbered files.
+            while True:
+                self.n += 1
+                try:
+                    stream = (d / f"{self.n:06d}.eml").open("xb")
+                except FileExistsError:
+                    continue
+                with stream:
+                    stream.write(raw)  # raw bytes: nothing re-serialised
+                break
 
     def close(self):
         if self.kind == "mbox":

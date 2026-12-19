@@ -47,6 +47,20 @@ class RoundTrip(unittest.TestCase):
         self.assertEqual(copy(self.src, dst), 0)
         self.assertEqual(main(["verify", self.src, dst]), 0)
 
+    def test_resume_preserves_existing_eml_after_numbering_gap(self):
+        src = self.tmp / "input"
+        dst = self.tmp / "eml"
+        src.mkdir()
+        dst.mkdir()
+        first, second, third = _msgs()
+        for i, raw in enumerate((first, second, third), 1):
+            (src / f"{i:06d}.eml").write_bytes(raw)
+        (dst / "000002.eml").write_bytes(second)
+        self.assertEqual(copy(f"eml:{src}", f"eml:{dst}"), 2)
+        self.assertEqual((dst / "000002.eml").read_bytes(), second)
+        self.assertCountEqual([p.read_bytes() for p in dst.glob("*.eml")], [first, second, third])
+        self.assertEqual(copy(f"eml:{src}", f"eml:{dst}"), 0)
+
     def test_charset_warning(self):
         tr = [r for r in manifest(self.src) if r["message_id"] == "<tr@x>"][0]
         self.assertIn("8bit-text-without-charset", tr["warnings"])
