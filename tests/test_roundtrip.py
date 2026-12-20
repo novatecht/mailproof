@@ -6,9 +6,11 @@ import tempfile
 import unittest
 from email.message import EmailMessage
 from pathlib import Path
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from mailproof.cli import copy, main, manifest  # noqa: E402
+from mailproof.store import Writer  # noqa: E402
 from mailproof.verify import compare, lossless  # noqa: E402
 
 
@@ -60,6 +62,27 @@ class RoundTrip(unittest.TestCase):
         self.assertEqual((dst / "000002.eml").read_bytes(), second)
         self.assertCountEqual([p.read_bytes() for p in dst.glob("*.eml")], [first, second, third])
         self.assertEqual(copy(f"eml:{src}", f"eml:{dst}"), 0)
+
+    def test_resume_after_partial_eml_write(self):
+        dst = self.tmp / "export"
+        writer = Writer(f"eml:{dst}")
+        raw = _msgs()[1]
+        open_file = Path.open
+
+        def interrupted(path, mode):
+            stream = open_file(path, mode)
+            stream.write(raw[:10])
+            stream.write = Mock(side_effect=OSError("disk full"))
+            return stream
+
+        with patch.object(Path, "open", interrupted), self.assertRaisesRegex(OSError, "disk full"):
+            writer.add("", raw, None)
+        self.assertEqual(list(dst.glob("*.eml")), [])
+        src = self.tmp / "input"
+        src.mkdir()
+        (src / "message.eml").write_bytes(raw)
+        self.assertEqual(copy(f"eml:{src}", f"eml:{dst}"), 1)
+        self.assertEqual([p.read_bytes() for p in dst.glob("*.eml")], [raw])
 
     def test_charset_warning(self):
         tr = [r for r in manifest(self.src) if r["message_id"] == "<tr@x>"][0]

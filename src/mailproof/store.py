@@ -84,12 +84,18 @@ class Writer:
             # A resumed directory may have gaps in its numbered files.
             while True:
                 self.n += 1
+                path = d / f"{self.n:06d}.eml"
                 try:
-                    stream = (d / f"{self.n:06d}.eml").open("xb")
+                    stream = path.open("xb")
                 except FileExistsError:
                     continue
-                with stream:
-                    stream.write(raw)  # raw bytes: nothing re-serialised
+                try:
+                    with stream:
+                        stream.write(raw)  # raw bytes: nothing re-serialised
+                except OSError:
+                    # A partial message would be counted as an extra on resume.
+                    path.unlink(missing_ok=True)
+                    raise
                 break
 
     def close(self):
